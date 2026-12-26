@@ -2,7 +2,6 @@
 	single linked list merge
 	This problem requires you to merge two ordered singly linked lists into one ordered singly linked list
 */
-// I AM NOT DONE
 
 use std::fmt::{self, Display, Formatter};
 use std::ptr::NonNull;
@@ -69,14 +68,57 @@ impl<T> LinkedList<T> {
             },
         }
     }
-	pub fn merge(list_a:LinkedList<T>,list_b:LinkedList<T>) -> Self
+	pub fn merge(mut list_a: LinkedList<T>, mut list_b: LinkedList<T>) -> Self
+	where
+		T: PartialOrd,
 	{
-		//TODO
-		Self {
-            length: 0,
-            start: None,
-            end: None,
-        }
+		let mut result = LinkedList::new();
+		loop {
+			let take_from_a = match (list_a.start, list_b.start) {
+				(None, _) => false,
+				(_, None) => true,
+				(Some(pa), Some(pb)) => {
+					let val_a = unsafe { &(*pa.as_ptr()).val };
+					let val_b = unsafe { &(*pb.as_ptr()).val };
+					val_a <= val_b
+				}
+			};
+			let head = if take_from_a {
+				list_a.take_head()
+			} else {
+				list_b.take_head()
+			};
+			match head {
+				Some(node) => result.push_node(node),
+				None => break,
+			}
+		}
+		result
+	}
+
+	fn take_head(&mut self) -> Option<NonNull<Node<T>>> {
+		let head = self.start?;
+		unsafe {
+			let next = (*head.as_ptr()).next;
+			self.start = next;
+			if next.is_none() {
+				self.end = None;
+			}
+			self.length -= 1;
+		}
+		Some(head)
+	}
+
+	fn push_node(&mut self, node: NonNull<Node<T>>) {
+		unsafe {
+			(*node.as_ptr()).next = None;
+		}
+		match self.end {
+			None => self.start = Some(node),
+			Some(end) => unsafe { (*end.as_ptr()).next = Some(node) },
+		}
+		self.end = Some(node);
+		self.length += 1;
 	}
 }
 
